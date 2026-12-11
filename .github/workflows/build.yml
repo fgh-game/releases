@@ -41,6 +41,8 @@ jobs:
         run: |
           T="${RUNNER_TEMP//\\//}"
           printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          # (what the key looks like, without showing it: counts only)
+          echo "key: $(wc -l < "$T/dk") lines, $(wc -c < "$T/dk") bytes, BEGIN private: $(grep -c 'BEGIN OPENSSH PRIVATE KEY' "$T/dk"), END: $(grep -c 'END OPENSSH PRIVATE KEY' "$T/dk"), public key line: $(grep -c '^ssh-ed25519' "$T/dk")"
           export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           git init -q . && git remote add origin git@github.com:fgh-game/client.git
           git fetch -q --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG" && git checkout -q "$TAG"
@@ -86,6 +88,8 @@ jobs:
         run: |
           T="${RUNNER_TEMP//\\//}"
           printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          # (what the key looks like, without showing it: counts only)
+          echo "key: $(wc -l < "$T/dk") lines, $(wc -c < "$T/dk") bytes, BEGIN private: $(grep -c 'BEGIN OPENSSH PRIVATE KEY' "$T/dk"), END: $(grep -c 'END OPENSSH PRIVATE KEY' "$T/dk"), public key line: $(grep -c '^ssh-ed25519' "$T/dk")"
           export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           git init -q . && git remote add origin git@github.com:fgh-game/client.git
           git fetch -q --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG" && git checkout -q "$TAG"
@@ -119,6 +123,8 @@ jobs:
         run: |
           T="${RUNNER_TEMP//\\//}"
           printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          # (what the key looks like, without showing it: counts only)
+          echo "key: $(wc -l < "$T/dk") lines, $(wc -c < "$T/dk") bytes, BEGIN private: $(grep -c 'BEGIN OPENSSH PRIVATE KEY' "$T/dk"), END: $(grep -c 'END OPENSSH PRIVATE KEY' "$T/dk"), public key line: $(grep -c '^ssh-ed25519' "$T/dk")"
           export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           git init -q . && git remote add origin git@github.com:fgh-game/client.git
           git fetch -q --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG" && git checkout -q "$TAG"
@@ -202,6 +208,8 @@ jobs:
         run: |
           T="${RUNNER_TEMP//\\//}"
           printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          # (what the key looks like, without showing it: counts only)
+          echo "key: $(wc -l < "$T/dk") lines, $(wc -c < "$T/dk") bytes, BEGIN private: $(grep -c 'BEGIN OPENSSH PRIVATE KEY' "$T/dk"), END: $(grep -c 'END OPENSSH PRIVATE KEY' "$T/dk"), public key line: $(grep -c '^ssh-ed25519' "$T/dk")"
           export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           git init -q . && git remote add origin git@github.com:fgh-game/client.git
           git fetch -q --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG" && git checkout -q "$TAG"
