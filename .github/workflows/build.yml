@@ -1,0 +1,210 @@
+# The release builds of the FGH client (owner 2026-12-11): they run here, in the public repository, where GitHub Actions
+# cost nothing (the private fgh-game/client ran out of its free minutes). The code stays private: each job checks out
+# fgh-game/client at the tag with a read-only deploy key. The files go to a draft release of this repository.
+# Secrets of this repository: CLIENT_DEPLOY_KEY (the private half of the deploy key of fgh-game/client, read only) and
+# FGH_BUILD_SECRET (the secret of the build of that version; tools/new-secret.js in the client).
+# Start: Actions -> build -> Run workflow, the tag of the client (e.g. v1.0.6; pushed to fgh-game/client first).
+name: build
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The tag of the client to build (e.g. v1.0.6)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: --bundles nsis
+            out: win
+          - os: ubuntu-22.04
+            args: --bundles appimage
+            out: linux
+    runs-on: ${{ matrix.os }}
+    # (the Mac build is its own workflow release-mac.yml: 2026-12-10 GitHub had no free macOS runner for hours)
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: fgh-game/client
+          ref: ${{ inputs.tag }}
+          ssh-key: ${{ secrets.CLIENT_DEPLOY_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust cache (the next builds are faster)
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tauri/src-tauri
+          key: ${{ matrix.out }}
+      - name: Linux libraries
+        if: matrix.out == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Build
+        working-directory: tauri
+        env:
+          FGH_BUILD_SECRET: ${{ secrets.FGH_BUILD_SECRET }}
+        run: npm install && npx tauri build ${{ matrix.args }}
+      - name: Collect (the same file names each release)
+        shell: bash
+        run: |
+          mkdir -p out
+          case "${{ matrix.out }}" in
+            win)   cp tauri/src-tauri/target/release/bundle/nsis/*.exe out/FGH-win10-x64-setup.exe ;;
+            linux) cp tauri/src-tauri/target/release/bundle/appimage/*.AppImage out/FGH-linux-x86_64.AppImage ;;
+          esac
+      # (Windows: the NSIS setup goes inside our own window in the installer job; Linux ships as it is)
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.out == 'win' && 'inner-win' || matrix.out }}", path: out/*, retention-days: 1 }
+
+  electron:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: fgh-game/client
+          ref: ${{ inputs.tag }}
+          ssh-key: ${{ secrets.CLIENT_DEPLOY_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build (Windows 7 / 8, x64 + ia32)
+        working-directory: electron
+        env:
+          FGH_BUILD_SECRET: ${{ secrets.FGH_BUILD_SECRET }}
+        run: npm install && npm run dist
+      - shell: bash
+        run: mkdir -p out && cp electron/dist/FGH-win7-x64-setup.exe electron/dist/FGH-win7-ia32-setup.exe out/
+      - uses: actions/upload-artifact@v4
+        with: { name: inner-win7, path: out/*, retention-days: 1 }
+
+  # FGH-Setup.exe = installer/app (owner 2026-12-11: our own window in the look of the client, 18 languages, the version
+  # Windows got with a choice of another one). 32-bit for Windows 7 and newer: the nightly target i686-win7-windows-msvc
+  # (the std of the stable targets needs Windows 10); if that one fails, the stable 32-bit build (Windows 10+) still ships.
+  installer:
+    needs: [tauri, electron]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: fgh-game/client
+          ref: ${{ inputs.tag }}
+          ssh-key: ${{ secrets.CLIENT_DEPLOY_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: The texts + logo of the window, latest.json
+        run: npm install --no-save sharp && node tools/setup-texts.js && node tools/release.js
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'inner-*', path: inner, merge-multiple: true }
+      - uses: dtolnay/rust-toolchain@nightly
+        with: { components: rust-src }
+      # (owner 2026-12-11: the separate installers look the same: the same window with the NSIS setup inside, FGH_PAYLOAD;
+      # /S = silent, the updates of the client run it so)
+      - name: Build FGH-Setup.exe + the separate installers (Windows 7+, 32-bit)
+        id: win7
+        continue-on-error: true
+        shell: bash
+        working-directory: installer/app
+        run: |
+          set -e
+          T=i686-win7-windows-msvc
+          b() { cargo build --release -Zbuild-std=std,panic_abort --target $T; }
+          b && cp target/$T/release/FGH-Setup.exe ../../dist/FGH-Setup.exe
+          i=0; for n in win10-x64 win7-x64 win7-ia32; do
+            FGH_PAYLOAD=../../inner/FGH-$n-setup.exe FGH_PAYLOAD_VER=$i b
+            cp target/$T/release/FGH-Setup.exe ../../dist/FGH-$n-setup.exe; i=$((i+1))
+          done
+      - name: The same, the stable target (fallback, Windows 10+ only)
+        if: steps.win7.outcome != 'success'
+        shell: bash
+        working-directory: installer/app
+        run: |
+          set -e
+          rustup target add i686-pc-windows-msvc
+          T=i686-pc-windows-msvc
+          b() { cargo build --release --target $T; }
+          b && cp target/$T/release/FGH-Setup.exe ../../dist/FGH-Setup.exe
+          i=0; for n in win10-x64 win7-x64 win7-ia32; do
+            FGH_PAYLOAD=../../inner/FGH-$n-setup.exe FGH_PAYLOAD_VER=$i b
+            cp target/$T/release/FGH-Setup.exe ../../dist/FGH-$n-setup.exe; i=$((i+1))
+          done
+      - run: ls -la dist
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: 'dist/*', retention-days: 1 }
+
+  publish:
+    needs: [tauri, electron, installer]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: linux, path: all }
+      - uses: actions/download-artifact@v4
+        with: { name: setup, path: all }
+      - name: The files that must be there (the Mac one comes from the job mac)
+        run: |
+          ls -la all
+          for f in FGH-Setup.exe FGH-win10-x64-setup.exe FGH-win7-x64-setup.exe FGH-win7-ia32-setup.exe FGH-linux-x86_64.AppImage latest.json; do
+            test -s "all/$f" || { echo "missing: $f"; exit 1; }
+          done
+      - name: 'GitHub Release (a draft here; the owner checks it and publishes)'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          draft: true
+          files: all/*
+
+  # the Mac build: one universal .dmg (Intel + Apple Silicon); added to the draft of this tag when it is there
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: fgh-game/client
+          ref: ${{ inputs.tag }}
+          ssh-key: ${{ secrets.CLIENT_DEPLOY_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tauri/src-tauri
+          key: mac
+      - name: Build
+        working-directory: tauri
+        env:
+          FGH_BUILD_SECRET: ${{ secrets.FGH_BUILD_SECRET }}
+        run: npm install && npx tauri build --target universal-apple-darwin --bundles dmg
+      - name: Collect
+        run: |
+          mkdir -p out
+          cp tauri/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg out/FGH-mac-universal.dmg
+          ls -la out
+      - name: Add the .dmg to the release of this tag (waits up to 2 hours for the draft)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          for i in $(seq 1 120); do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$TAG" out/FGH-mac-universal.dmg --repo "$GITHUB_REPOSITORY" --clobber
+              exit 0
+            fi
+            echo "no release $TAG yet ($i)"; sleep 60
+          done
+          echo "::error::no release $TAG after 2 hours"
+          exit 1
