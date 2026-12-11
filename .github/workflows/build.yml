@@ -32,7 +32,8 @@ jobs:
     timeout-minutes: 90
     steps:
       # (the code of the private client at the tag, by the read-only deploy key; the key is cleaned of the CR of the
-      # line ends first: a secret pasted in the browser has CRLF and ssh refuses it, "error in libcrypto")
+      # line ends and of spaces around the lines first: a secret pasted in the browser may have them, and ssh refuses
+      # such a key, "error in libcrypto")
       - name: The client code
         shell: bash
         env:
@@ -40,7 +41,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           T="${RUNNER_TEMP//\\//}"
-          printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          printf '%s\n' "$K" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' > "$T/dk"; chmod 600 "$T/dk"
           # (what the key looks like, without showing it: counts only)
           echo "key: $(wc -l < "$T/dk") lines, $(wc -c < "$T/dk") bytes, BEGIN private: $(grep -c 'BEGIN OPENSSH PRIVATE KEY' "$T/dk"), END: $(grep -c 'END OPENSSH PRIVATE KEY' "$T/dk"), public key line: $(grep -c '^ssh-ed25519' "$T/dk")"
           export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
@@ -79,7 +80,8 @@ jobs:
     runs-on: windows-latest
     steps:
       # (the code of the private client at the tag, by the read-only deploy key; the key is cleaned of the CR of the
-      # line ends first: a secret pasted in the browser has CRLF and ssh refuses it, "error in libcrypto")
+      # line ends and of spaces around the lines first: a secret pasted in the browser may have them, and ssh refuses
+      # such a key, "error in libcrypto")
       - name: The client code
         shell: bash
         env:
@@ -87,7 +89,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           T="${RUNNER_TEMP//\\//}"
-          printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          printf '%s\n' "$K" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' > "$T/dk"; chmod 600 "$T/dk"
           # (what the key looks like, without showing it: counts only)
           echo "key: $(wc -l < "$T/dk") lines, $(wc -c < "$T/dk") bytes, BEGIN private: $(grep -c 'BEGIN OPENSSH PRIVATE KEY' "$T/dk"), END: $(grep -c 'END OPENSSH PRIVATE KEY' "$T/dk"), public key line: $(grep -c '^ssh-ed25519' "$T/dk")"
           export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
@@ -114,7 +116,8 @@ jobs:
     runs-on: windows-latest
     steps:
       # (the code of the private client at the tag, by the read-only deploy key; the key is cleaned of the CR of the
-      # line ends first: a secret pasted in the browser has CRLF and ssh refuses it, "error in libcrypto")
+      # line ends and of spaces around the lines first: a secret pasted in the browser may have them, and ssh refuses
+      # such a key, "error in libcrypto")
       - name: The client code
         shell: bash
         env:
@@ -122,7 +125,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           T="${RUNNER_TEMP//\\//}"
-          printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          printf '%s\n' "$K" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' > "$T/dk"; chmod 600 "$T/dk"
           # (what the key looks like, without showing it: counts only)
           echo "key: $(wc -l < "$T/dk") lines, $(wc -c < "$T/dk") bytes, BEGIN private: $(grep -c 'BEGIN OPENSSH PRIVATE KEY' "$T/dk"), END: $(grep -c 'END OPENSSH PRIVATE KEY' "$T/dk"), public key line: $(grep -c '^ssh-ed25519' "$T/dk")"
           export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
@@ -199,7 +202,8 @@ jobs:
     timeout-minutes: 120
     steps:
       # (the code of the private client at the tag, by the read-only deploy key; the key is cleaned of the CR of the
-      # line ends first: a secret pasted in the browser has CRLF and ssh refuses it, "error in libcrypto")
+      # line ends and of spaces around the lines first: a secret pasted in the browser may have them, and ssh refuses
+      # such a key, "error in libcrypto")
       - name: The client code
         shell: bash
         env:
@@ -207,7 +211,7 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           T="${RUNNER_TEMP//\\//}"
-          printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          printf '%s\n' "$K" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' > "$T/dk"; chmod 600 "$T/dk"
           # (what the key looks like, without showing it: counts only)
           echo "key: $(wc -l < "$T/dk") lines, $(wc -c < "$T/dk") bytes, BEGIN private: $(grep -c 'BEGIN OPENSSH PRIVATE KEY' "$T/dk"), END: $(grep -c 'END OPENSSH PRIVATE KEY' "$T/dk"), public key line: $(grep -c '^ssh-ed25519' "$T/dk")"
           export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
