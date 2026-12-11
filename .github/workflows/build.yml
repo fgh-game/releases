@@ -31,12 +31,20 @@ jobs:
     # (the Mac build is its own workflow release-mac.yml: 2026-12-10 GitHub had no free macOS runner for hours)
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: fgh-game/client
-          ref: ${{ inputs.tag }}
-          ssh-key: ${{ secrets.CLIENT_DEPLOY_KEY }}
-          persist-credentials: false
+      # (the code of the private client at the tag, by the read-only deploy key; the key is cleaned of the CR of the
+      # line ends first: a secret pasted in the browser has CRLF and ssh refuses it, "error in libcrypto")
+      - name: The client code
+        shell: bash
+        env:
+          K: ${{ secrets.CLIENT_DEPLOY_KEY }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          T="${RUNNER_TEMP//\\//}"
+          printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git init -q . && git remote add origin git@github.com:fgh-game/client.git
+          git fetch -q --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG" && git checkout -q "$TAG"
+          rm -f "$T/dk"; git log --oneline -1
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - uses: dtolnay/rust-toolchain@stable
@@ -68,12 +76,20 @@ jobs:
   electron:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: fgh-game/client
-          ref: ${{ inputs.tag }}
-          ssh-key: ${{ secrets.CLIENT_DEPLOY_KEY }}
-          persist-credentials: false
+      # (the code of the private client at the tag, by the read-only deploy key; the key is cleaned of the CR of the
+      # line ends first: a secret pasted in the browser has CRLF and ssh refuses it, "error in libcrypto")
+      - name: The client code
+        shell: bash
+        env:
+          K: ${{ secrets.CLIENT_DEPLOY_KEY }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          T="${RUNNER_TEMP//\\//}"
+          printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git init -q . && git remote add origin git@github.com:fgh-game/client.git
+          git fetch -q --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG" && git checkout -q "$TAG"
+          rm -f "$T/dk"; git log --oneline -1
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: Build (Windows 7 / 8, x64 + ia32)
@@ -93,12 +109,20 @@ jobs:
     needs: [tauri, electron]
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: fgh-game/client
-          ref: ${{ inputs.tag }}
-          ssh-key: ${{ secrets.CLIENT_DEPLOY_KEY }}
-          persist-credentials: false
+      # (the code of the private client at the tag, by the read-only deploy key; the key is cleaned of the CR of the
+      # line ends first: a secret pasted in the browser has CRLF and ssh refuses it, "error in libcrypto")
+      - name: The client code
+        shell: bash
+        env:
+          K: ${{ secrets.CLIENT_DEPLOY_KEY }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          T="${RUNNER_TEMP//\\//}"
+          printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git init -q . && git remote add origin git@github.com:fgh-game/client.git
+          git fetch -q --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG" && git checkout -q "$TAG"
+          rm -f "$T/dk"; git log --oneline -1
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: The texts + logo of the window, latest.json
@@ -168,12 +192,20 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: fgh-game/client
-          ref: ${{ inputs.tag }}
-          ssh-key: ${{ secrets.CLIENT_DEPLOY_KEY }}
-          persist-credentials: false
+      # (the code of the private client at the tag, by the read-only deploy key; the key is cleaned of the CR of the
+      # line ends first: a secret pasted in the browser has CRLF and ssh refuses it, "error in libcrypto")
+      - name: The client code
+        shell: bash
+        env:
+          K: ${{ secrets.CLIENT_DEPLOY_KEY }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          T="${RUNNER_TEMP//\\//}"
+          printf '%s\n' "$K" | tr -d '\r' > "$T/dk"; chmod 600 "$T/dk"
+          export GIT_SSH_COMMAND="ssh -i $T/dk -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git init -q . && git remote add origin git@github.com:fgh-game/client.git
+          git fetch -q --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG" && git checkout -q "$TAG"
+          rm -f "$T/dk"; git log --oneline -1
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - uses: dtolnay/rust-toolchain@stable
