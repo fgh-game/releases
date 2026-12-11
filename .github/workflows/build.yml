@@ -193,6 +193,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag }}
+          name: ${{ inputs.tag }}
+          body: 'FGH ${{ inputs.tag }}. Windows: FGH-Setup.exe (picks the right build itself). Mac: FGH-mac-universal.dmg. Linux: FGH-linux-x86_64.AppImage.'
           draft: true
           files: all/*
 
