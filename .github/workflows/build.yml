@@ -186,15 +186,17 @@ jobs:
       - name: The files that must be there (the Mac one comes from the job mac)
         run: |
           ls -la all
-          for f in FGH-Setup.exe FGH-win10-x64-setup.exe FGH-win7-x64-setup.exe FGH-win7-ia32-setup.exe FGH-linux-x86_64.AppImage latest.json; do
+          for f in FGH-Setup.exe FGH-win10-x64-setup.exe FGH-win7-x64-setup.exe FGH-win7-ia32-setup.exe FGH-linux-x86_64.AppImage latest.json changelog.json notes.md; do
             test -s "all/$f" || { echo "missing: $f"; exit 1; }
           done
+          # (owner 2026-12-21: the changelog of the client is the text of the release; changelog.json = all languages)
+          mv all/notes.md notes.md
       - name: 'GitHub Release (a draft here; the owner checks it and publishes)'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag }}
           name: ${{ inputs.tag }}
-          body: 'FGH ${{ inputs.tag }}. Windows: FGH-Setup.exe (picks the right build itself). Mac: FGH-mac-universal.dmg. Linux: FGH-linux-x86_64.AppImage.'
+          body_path: notes.md
           draft: true
           files: all/*
 
